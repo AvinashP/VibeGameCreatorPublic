@@ -1,0 +1,3773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>VibeGame Creator - Local AI Edition</title>
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --bg: #0b101d;
+            --panel: #111a29;
+            --panel-soft: #162238;
+            --panel-highlight: #1d2c46;
+            --border: rgba(255, 255, 255, 0.06);
+            --accent: #5c7dff;
+            --accent-hover: #7b95ff;
+            --accent-soft: rgba(92, 125, 255, 0.12);
+            --text-primary: #f6f8ff;
+            --text-secondary: #a7b4d8;
+            --text-muted: #7381a5;
+            --chat-user: linear-gradient(135deg, #1d3d8f, #2f4fab);
+            --chat-assistant: linear-gradient(135deg, #18253d, #1f2f4d);
+            --console-bg: #111a28;
+            --warning-bg: rgba(250, 204, 21, 0.12);
+            --warning-text: #facc15;
+            --success: #4ade80;
+            --shadow: 0 40px 80px rgba(9, 13, 25, 0.65);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 18px 24px;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+        }
+
+        body.resizing {
+            user-select: none;
+        }
+
+        a {
+            color: var(--accent);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: var(--text-primary);
+        }
+
+        .settings-button {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 14px;
+            padding: 8px 14px;
+            font-size: 14px;
+            transition: background 0.25s ease, transform 0.25s ease;
+        }
+
+        .settings-button:hover {
+            background: rgba(92, 125, 255, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1 1 auto;
+            gap: 18px;
+            height: calc(100vh - 110px);
+            min-height: 0;
+        }
+
+        .left-panel,
+        .right-panel {
+            background: var(--panel);
+            border-radius: 22px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .left-panel {
+            flex: 0 0 44%;
+            min-width: 320px;
+            overflow: hidden;
+            gap: 18px;
+        }
+
+        .right-panel {
+            flex: 1 1 56%;
+            min-width: 360px;
+            gap: 18px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: var(--panel-soft);
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .toolbar-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .pill-button {
+            border: none;
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-button.primary {
+            background: linear-gradient(135deg, var(--accent), #7390ff);
+            box-shadow: 0 12px 24px rgba(92, 125, 255, 0.32);
+        }
+
+        .pill-button.primary:hover {
+            background: linear-gradient(135deg, var(--accent-hover), #89a0ff);
+            transform: translateY(-1px);
+        }
+
+        .pill-button.ghost {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .pill-button.ghost:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .code-editor {
+            flex: 1 1 auto;
+            background: var(--panel-soft);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-editor .cm-editor,
+        .code-content {
+            flex: 1 1 auto;
+        }
+
+        .code-content {
+            width: 100%;
+            height: 100%;
+            background: var(--panel-soft);
+            color: var(--text-primary);
+            border: none;
+            outline: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            padding: 16px;
+            line-height: 1.45;
+            resize: none;
+        }
+
+        .code-editor .cm-editor {
+            height: 100%;
+            font-size: 13px;
+            background: var(--panel-soft);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .code-editor .cm-scroller {
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .code-editor .cm-gutters {
+            background: rgba(255, 255, 255, 0.03);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .cm-tooltip.cm-tooltip-lint {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border-radius: 12px;
+        }
+
+        .chat-section {
+            flex: 0 0 360px;
+            min-height: 160px;
+            background: var(--panel-soft);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 16px 20px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+        }
+
+        .chat-messages {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 0 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: var(--chat-user);
+            border: 1px solid rgba(110, 141, 255, 0.4);
+        }
+
+        .message.assistant {
+            background: var(--chat-assistant);
+            border: 1px solid rgba(90, 110, 140, 0.2);
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .message .avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 0 20px 12px;
+        }
+
+        .example-prompt {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .example-prompt:hover {
+            background: rgba(92, 125, 255, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .chat-input-container {
+            padding: 12px 20px 20px;
+        }
+
+        .chat-input-wrapper {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            padding: 6px 6px 6px 14px;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1 1 auto;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            resize: none;
+            min-height: 36px;
+            max-height: 120px;
+            outline: none;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, var(--accent), #7290ff);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .send-button:hover {
+            background: linear-gradient(135deg, var(--accent-hover), #8ba3ff);
+            transform: translateY(-1px);
+        }
+
+        .preview-header {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 0px) + 16px);
+            left: calc(env(safe-area-inset-left, 0px) + 16px);
+            right: calc(env(safe-area-inset-right, 0px) + 16px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: rgba(11, 16, 29, 0.78);
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgba(9, 13, 25, 0.35);
+            backdrop-filter: blur(12px);
+            z-index: 5;
+        }
+
+        .preview-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.08em;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .game-container {
+            flex: 1 1 auto;
+            min-height: 260px;
+            background: var(--panel-soft);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .camera-pad {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 50%;
+            background: rgba(0, 0, 0, 0);
+            pointer-events: auto;
+            z-index: 10;
+            display: none;
+        }
+
+        .camera-pad.active {
+            display: block;
+        }
+
+        .joystick-pad {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 50%;
+            pointer-events: auto;
+            background: rgba(0, 0, 0, 0);
+            z-index: 9;
+            display: none;
+        }
+
+        .joystick-pad.active {
+            display: block;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: none;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .mobile-controls.active {
+            display: block;
+        }
+
+        .mobile-controls > * {
+            pointer-events: auto;
+        }
+
+        .mobile-controls .virtual-joystick,
+        .mobile-controls .mobile-buttons {
+            display: none;
+        }
+
+        .mobile-controls.active .virtual-joystick,
+        .mobile-controls.active .mobile-buttons {
+            display: flex;
+        }
+
+        .virtual-joystick {
+            position: absolute;
+            left: 24px;
+            bottom: 24px;
+            width: 140px;
+            height: 140px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            backdrop-filter: blur(6px);
+        }
+
+        .mobile-buttons {
+            position: absolute;
+            right: 24px;
+            bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 18px;
+        }
+
+        .joystick-thumb {
+            width: 60px;
+            height: 60px;
+            background: rgba(92, 125, 255, 0.9);
+            border-radius: 50%;
+            transition: transform 0.1s;
+            box-shadow: 0 8px 16px rgba(92, 125, 255, 0.35);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .mobile-buttons {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            gap: 18px;
+            margin-right: 16px;
+        }
+
+        #shootButton {
+            order: 0;
+        }
+
+        #jumpButton {
+            order: 1;
+        }
+
+        .jump-button,
+        .shoot-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            box-shadow: 0 6px 14px rgba(9, 13, 25, 0.35);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            transition: transform 0.12s ease, background 0.12s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .jump-button {
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 123, 67, 0.92);
+            font-size: 38px;
+        }
+
+        .shoot-button {
+            width: 90px;
+            height: 90px;
+            background: rgba(92, 125, 255, 0.92);
+            font-size: 30px;
+        }
+
+        .jump-button:active,
+        .jump-button.active {
+            transform: scale(0.92);
+            background: rgba(255, 123, 67, 1);
+        }
+
+        .shoot-button:active,
+        .shoot-button.active {
+            transform: scale(0.92);
+            background: rgba(92, 125, 255, 1);
+        }
+
+        
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .console {
+            flex: 0 0 200px;
+            min-height: 140px;
+            background: var(--console-bg);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 18px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            letter-spacing: 0.08em;
+        }
+
+        .console-header button {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            transition: color 0.2s ease;
+        }
+
+        .console-header button:hover {
+            color: var(--text-primary);
+        }
+
+        .console-content {
+            flex: 1 1 auto;
+            padding: 12px 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            overflow-y: auto;
+        }
+
+        .console-line {
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .console-icon {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .console-icon.info {
+            background: #60a5fa;
+        }
+
+        .console-icon.success {
+            background: var(--success);
+        }
+
+        .console-icon.error {
+            background: #f87171;
+        }
+
+        .resizer {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .resizer::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+        }
+
+        .resizer.vertical {
+            width: 10px;
+            cursor: col-resize;
+        }
+
+        .resizer.vertical::after {
+            width: 2px;
+            height: 60%;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .resizer.horizontal {
+            height: 14px;
+            cursor: row-resize;
+        }
+
+        .resizer.horizontal::after {
+            height: 2px;
+            width: 60%;
+            left: 20%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .warning-banner {
+            background: var(--warning-bg);
+            color: var(--warning-text);
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .warning-banner.show {
+            display: flex;
+        }
+
+        .settings-modal, .game-mode-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 6, 12, 0.82);
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .game-mode-modal {
+            z-index: 1001;
+        }
+
+        .settings-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 28px;
+            width: 90%;
+            max-width: 520px;
+            color: var(--text-primary);
+            box-shadow: var(--shadow);
+        }
+
+        .settings-header {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .setting-select,
+        .setting-input {
+            width: 100%;
+            background: var(--panel-soft);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .setting-description {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .settings-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 28px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #738dff);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+
+        .provider-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .provider-status.configured {
+            background: rgba(74, 222, 128, 0.18);
+            color: #4ade80;
+        }
+
+        .provider-status.not-configured {
+            background: rgba(244, 63, 94, 0.18);
+            color: #f43f5e;
+        }
+
+        .provider-status.public {
+            background: rgba(92, 125, 255, 0.2);
+            color: var(--accent-hover);
+        }
+
+        .game-mode-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 32px;
+            width: 90%;
+            max-width: 680px;
+            color: var(--text-primary);
+            box-shadow: var(--shadow);
+        }
+
+        .game-mode-header {
+            text-align: center;
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .game-mode-header h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.01em;
+        }
+
+        .game-mode-header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+        }
+
+        .game-mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .game-mode-card {
+            background: var(--panel-soft);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+        }
+
+        .game-mode-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(92, 125, 255, 0.15);
+        }
+
+        .game-mode-card.active {
+            border-color: var(--accent);
+            background: rgba(92, 125, 255, 0.1);
+        }
+
+        .game-mode-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--accent);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .game-mode-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .game-mode-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .game-mode-description {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .game-mode-video {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: 0 12px 32px rgba(9, 13, 25, 0.4);
+        }
+
+        .game-mode-video img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .game-mode-video-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, rgba(11, 16, 29, 0.06), rgba(11, 16, 29, 0.45));
+            transition: background 0.2s ease;
+        }
+
+        .game-mode-card.trailer-card:hover .game-mode-video-overlay {
+            background: linear-gradient(180deg, rgba(11, 16, 29, 0.25), rgba(11, 16, 29, 0.6));
+        }
+
+        .game-mode-video-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(5, 8, 15, 0.45);
+        }
+
+        .error-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 18px 22px;
+            max-width: 380px;
+            z-index: 1000;
+            display: none;
+            box-shadow: var(--shadow);
+        }
+
+        .game-over-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 16, 29, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+            backdrop-filter: blur(6px);
+            padding: 20px;
+            border-radius: 20px;
+        }
+
+        .game-over-overlay.visible {
+            display: flex;
+        }
+
+        .game-over-card {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .game-over-card h2 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--text-primary);
+        }
+
+        .game-over-card p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .game-over-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .game-over-actions button {
+            border: none;
+            border-radius: 16px;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: linear-gradient(135deg, var(--accent), #8ea2ff);
+            color: white;
+            box-shadow: 0 12px 32px rgba(92, 125, 255, 0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .game-over-actions button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 40px rgba(92, 125, 255, 0.45);
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        body.fullscreen-preview .left-panel,
+        body.fullscreen-preview #verticalResizer,
+        body.fullscreen-preview #horizontalResizer,
+        body.fullscreen-preview #consoleResizer,
+        body.fullscreen-preview #consoleSection {
+            display: none;
+        }
+
+       body.fullscreen-preview {
+            padding: 0;
+            margin: 0;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+       body.fullscreen-preview .header {
+           display: none;
+       }
+
+       body.fullscreen-preview .main-container {
+            height: 100dvh;
+            width: 100vw;
+            padding: 0;
+        }
+
+       body.fullscreen-preview .right-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            border-radius: 0;
+            z-index: 1000;
+        }
+
+       body.fullscreen-preview .game-container {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+        }
+
+        /* Fullscreen preview styles */
+        body.fullscreen-preview .left-panel,
+        body.fullscreen-preview .vertical-resizer,
+        body.fullscreen-preview .horizontal-resizer,
+        body.fullscreen-preview .console-resizer {
+            display: none !important;
+        }
+
+        body.fullscreen-preview .right-panel {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100dvh !important;
+            max-width: 100vw !important;
+            max-height: 100dvh !important;
+            margin: 0 !important;
+            z-index: 9999 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            padding: 0 !important;
+        }
+
+        @supports not (height: 100dvh) {
+            body.fullscreen-preview .right-panel {
+                height: 100vh !important;
+                max-height: 100vh !important;
+            }
+        }
+
+        body.fullscreen-preview .preview-header {
+            flex-shrink: 0 !important;
+        }
+
+        body.fullscreen-preview .game-container {
+            flex: 1 !important;
+            border-radius: 0 !important;
+            margin: 0 !important;
+        }
+
+        body.fullscreen-preview #game-canvas {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 0 !important;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        body.fullscreen-preview #fullscreenPreviewBtn {
+            background: rgba(255, 85, 98, 0.85);
+            box-shadow: 0 12px 32px rgba(255, 85, 98, 0.35);
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            body {
+                padding: 8px;
+                gap: 8px;
+                overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
+            }
+
+            .header {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .main-container {
+                flex-direction: column;
+                gap: 8px;
+                height: auto;
+                min-height: calc(100vh - 60px);
+                overflow-y: auto;
+            }
+
+            .left-panel, .right-panel {
+                width: 100% !important;
+                min-width: 0;
+                flex: 0 0 auto;
+                padding: 12px;
+                overflow: visible;
+            }
+
+            /* Hide resizers on mobile */
+            .resizer {
+                display: none !important;
+            }
+
+            /* Mobile tab navigation */
+            .mobile-tabs {
+                display: flex;
+                gap: 4px;
+                background: var(--panel-soft);
+                border-radius: 12px;
+                padding: 4px;
+                margin-bottom: 12px;
+            }
+
+            .mobile-tab {
+                flex: 1;
+                background: transparent;
+                border: none;
+                color: var(--text-muted);
+                padding: 10px 8px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-size: 13px;
+                font-weight: 500;
+                transition: all 0.2s;
+            }
+
+            .mobile-tab.active {
+                background: var(--accent);
+                color: white;
+            }
+
+            /* Hide sections based on active tab */
+            .mobile-section {
+                display: none;
+            }
+
+            .mobile-section.active {
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* Adjust panel heights */
+            .right-panel {
+                height: 70vh;
+                min-height: 400px;
+            }
+
+            .left-panel {
+                height: auto;
+                min-height: 70vh;
+            }
+
+            /* Code editor adjustments */
+            .code-editor {
+                flex: 1 1 auto;
+                min-height: 300px;
+                max-height: 60vh;
+                display: flex;
+            }
+
+            /* Chat section on mobile - make it much bigger */
+            .chat-section {
+                flex: 1 1 auto;
+                min-height: 60vh;
+                display: flex !important;
+            }
+
+            /* Chat messages should be scrollable */
+            .chat-messages {
+                flex: 1 1 auto;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Touch-friendly buttons */
+            .settings-button,
+            .pill-button {
+                padding: 12px 18px;
+                font-size: 14px;
+                min-height: 44px;
+            }
+
+            .send-button {
+                padding: 14px 20px;
+                min-height: 44px;
+            }
+
+            /* Prevent iOS zoom on input focus */
+            .chat-input,
+            .code-content {
+                font-size: 16px;
+            }
+
+            /* Console adjustments */
+            .console {
+                flex: 0 0 120px;
+                min-height: 120px;
+            }
+
+            /* Game container */
+            .game-container {
+                position: relative;
+                flex: 1 1 auto;
+            }
+
+            .mobile-controls {
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+            }
+
+            .mobile-buttons {
+                gap: 22px;
+                right: 18px;
+                bottom: 18px;
+            }
+
+            .virtual-joystick {
+                width: 132px;
+                height: 132px;
+                left: 18px;
+                bottom: 18px;
+            }
+
+            .joystick-thumb {
+                width: 56px;
+                height: 56px;
+            }
+
+            .jump-button {
+                width: 104px;
+                height: 104px;
+                font-size: 40px;
+            }
+
+            .shoot-button {
+                width: 92px;
+                height: 92px;
+                font-size: 32px;
+            }
+
+            /* Hide desktop-only elements */
+            .panel-toolbar .toolbar-hint {
+                display: none;
+            }
+
+            /* Simplify preview header on mobile */
+            .preview-header {
+                left: calc(env(safe-area-inset-left, 0px) + 10px);
+                right: calc(env(safe-area-inset-right, 0px) + 10px);
+                padding: 8px 12px;
+                gap: 8px;
+            }
+
+            .preview-actions {
+                gap: 6px;
+            }
+
+            .preview-title {
+                font-size: 13px;
+            }
+
+            body.fullscreen-preview .preview-header {
+                padding: 6px 12px !important;
+                gap: 6px !important;
+                min-height: 40px !important;
+            }
+
+            body.fullscreen-preview .pill-button {
+                padding: 8px 12px !important;
+                font-size: 12px !important;
+                min-height: 34px !important;
+            }
+
+            body.fullscreen-preview .preview-title {
+                font-size: 13px !important;
+            }
+
+            /* Examples grid */
+            .examples {
+                gap: 8px;
+            }
+
+            .example-prompt {
+                font-size: 11px;
+                padding: 6px 12px;
+            }
+
+            /* Message adjustments */
+            .message {
+                font-size: 14px;
+                padding: 10px 12px;
+            }
+
+            .message .avatar {
+                width: 24px;
+                height: 24px;
+                font-size: 12px;
+            }
+        }
+
+        /* Landscape mobile orientation */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .main-container {
+                flex-direction: row;
+            }
+
+            .right-panel {
+                width: 65% !important;
+                height: calc(100vh - 60px);
+            }
+
+            .left-panel {
+                width: 35% !important;
+                max-height: none;
+                height: calc(100vh - 60px);
+            }
+
+            .console {
+                flex: 0 0 100px;
+            }
+        }
+
+        /* Extra small screens */
+        @media (max-width: 480px) {
+            body {
+                padding: 4px;
+            }
+
+            .header h1 {
+                font-size: 16px;
+            }
+
+            .mobile-tab {
+                font-size: 11px;
+                padding: 8px 4px;
+            }
+
+            .virtual-joystick {
+                width: 108px;
+                height: 108px;
+                margin-left: 12px;
+            }
+
+            .joystick-thumb {
+                width: 48px;
+                height: 48px;
+            }
+
+            .jump-button {
+                width: 88px;
+                height: 88px;
+                font-size: 34px;
+            }
+
+            .shoot-button {
+                width: 78px;
+                height: 78px;
+                font-size: 28px;
+            }
+
+            .mobile-controls {
+                bottom: 12px;
+                padding: 0 14px;
+            }
+        }
+
+
+        /* Mobile performance optimizations */
+        @media (max-width: 768px) {
+            /* Reduce shadows for better performance */
+            .left-panel,
+            .right-panel {
+                box-shadow: 0 4px 12px rgba(9, 13, 25, 0.3);
+            }
+
+            .pill-button.primary {
+                box-shadow: 0 4px 12px rgba(92, 125, 255, 0.2);
+            }
+
+            /* Disable transitions for smoother scrolling */
+            * {
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Optimize rendering */
+            .game-container,
+            .code-editor,
+            .chat-messages {
+                will-change: auto;
+                transform: translateZ(0);
+            }
+
+            /* Reduce console visibility on mobile */
+            .console {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 Vibe Game Creator</h1>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <button class="settings-button" id="templateBtn" title="Switch Template">📁</button>
+            <button class="settings-button" id="settingsBtn" title="Settings">⚙️</button>
+        </div>
+    </div>
+    <!-- Mobile Tab Navigation (Hidden on desktop) -->
+    <div class="mobile-tabs" id="mobileTabs" style="display: none;">
+        <button class="mobile-tab active" data-tab="game">🎮 Game</button>
+        <button class="mobile-tab" data-tab="chat">💬 Chat</button>
+        <button class="mobile-tab" data-tab="code">📝 Code</button>
+    </div>
+
+    <div class="main-container">
+        <div class="left-panel mobile-section" id="leftPanel" data-section="code-chat">
+            <div class="panel-toolbar">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button class="pill-button ghost" onclick="formatCode()" title="Format XML (Shift+Alt+F)">✨ Format</button>
+                    <button class="pill-button ghost" onclick="clearTemplateCache()" title="Reset current template to default">🗑️ Clear Cache</button>
+                </div>
+                <span class="toolbar-hint" id="toolbarHint">Cmd/Ctrl+S to save</span>
+            </div>
+            <div class="code-editor" id="codeSection">
+                <textarea class="code-content" id="codeEditor" spellcheck="false">
+<world canvas="#game-canvas" sky="#2b2b2b">
+  <!-- Ground -->
+  <static-part pos="0 -0.5 0" shape="box" size="40 1 40" color="#3a3a3a"></static-part>
+
+  <!-- Player with weapon -->
+  <player pos="0 1 0" color="#4169E1" show-health-bar="true">
+    <weapon damage="25" fire-rate="5"></weapon>
+  </player>
+
+  <!-- Zombies -->
+  <zombie pos="10 0 10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="-10 0 10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="10 0 -10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="-10 0 -10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+</world>
+                </textarea>
+            </div>
+
+            <div class="resizer horizontal" id="horizontalResizer"></div>
+
+            <div class="chat-section" id="chatSection">
+                <div class="chat-header">CHAT</div>
+
+                <div class="warning-banner" id="warningBanner">
+                    <span class="warning-icon">⚠️</span>
+                    <span id="warningMessage">Rate limit reached! Please switch to a different provider in Settings or use your own API key for unlimited access.</span>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-header">
+                            <div class="avatar">🤖</div>
+                            <span id="defaultAIName">AI Assistant</span>
+                        </div>
+                        <div>Welcome to VibeGame Creator! Try asking me to "add zombies", "change skybox color to pink", or create entirely new scenes.</div>
+                    </div>
+                </div>
+
+
+            
+                <div class="examples" id="examples"></div>
+
+                <div class="chat-input-container">
+                    <div class="chat-input-wrapper">
+                        <textarea
+                            class="chat-input"
+                            id="chatInput"
+                            placeholder="Describe what you want to add or change..."
+                            rows="1"
+                        ></textarea>
+                        <button class="send-button" id="sendButton" onclick="sendMessage()">
+                            Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="resizer vertical" id="verticalResizer"></div>
+
+        <div class="right-panel mobile-section active" id="rightPanel" data-section="game">
+            <div class="preview-header">
+                <div class="preview-title">PREVIEW</div>
+                <div class="preview-actions">
+                    <button class="pill-button ghost" onclick="restartGame()">🔄 Restart</button>
+                    <button class="pill-button primary" id="fullscreenPreviewBtn" aria-pressed="false">FULL SCREEN</button>
+                </div>
+            </div>
+
+            <div class="game-container">
+<canvas id="game-canvas"></canvas>
+                <div class="camera-pad" id="cameraPad"></div>
+                <div class="joystick-pad" id="joystickPad"></div>
+
+                <!-- Mobile Touch Controls (Hidden on desktop) -->
+                <div class="mobile-controls" id="mobileControls">
+                    <div class="virtual-joystick" id="virtualJoystick">
+                        <div class="joystick-thumb" id="joystickThumb"></div>
+                    </div>
+                    <div class="mobile-buttons" id="mobileButtons">
+                        <div class="shoot-button" id="shootButton" style="display: none;">
+                            🔫
+                        </div>
+                        <div class="jump-button" id="jumpButton">
+                            ⬆️
+                        </div>
+                    </div>
+                </div>
+                <div class="game-over-overlay" id="gameOverOverlay" aria-hidden="true">
+                    <div class="game-over-card">
+                        <h2 id="gameOverTitle">Game Over</h2>
+                        <p id="gameOverMessage">Zombies overwhelmed the player. Ready to jump back into the fight?</p>
+                        <div class="game-over-actions">
+                            <button onclick="restartZombieTemplate()">Restart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="resizer horizontal" id="consoleResizer"></div>
+
+            <div class="console" id="consoleSection">
+                <div class="console-header">
+                    <span>CONSOLE</span>
+                    <button onclick="clearConsole()" style="background: none; border: none; color: #888; cursor: pointer; font-size: 11px;">CLEAR</button>
+                </div>
+                <div class="console-content" id="consoleContent">
+                    <div class="console-line">
+                        <div class="console-icon info"></div>
+                        <span>Starting game...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="error-popup" id="errorPopup">
+        <h3>Error</h3>
+        <p id="errorMessage"></p>
+        <button onclick="closeError()" style="margin-top: 12px; background: #f56565; border: none; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Close</button>
+    </div>
+
+    <!-- Load VibeGame -->
+    <script src="../dist/cdn/vibegame.standalone.iife.js"></script>
+
+    <!-- CodeMirror 6 Bundled -->
+    <script src="codemirror-bundle.min.js"></script>
+
+    <script>
+        // Extract CodeMirror exports from window
+        const { EditorView, EditorState, basicSetup, xml, oneDark, keymap, indentWithTab, linter, lintGutter } = window.CodeMirror;
+
+        // Store references globally for the rest of the code
+        window.EditorView = EditorView;
+        window.EditorState = EditorState;
+        window.basicSetup = basicSetup;
+        window.xml = xml;
+        window.oneDark = oneDark;
+        window.keymap = keymap;
+        window.indentWithTab = indentWithTab;
+        window.linter = linter;
+        window.lintGutter = lintGutter;
+
+        window.codeMirrorEditor = null;
+        window.codeMirrorLoaded = true;
+
+        function initResizableLayout() {
+            const mainContainer = document.querySelector('.main-container');
+            const leftPanel = document.getElementById('leftPanel');
+            const verticalResizer = document.getElementById('verticalResizer');
+            const horizontalResizer = document.getElementById('horizontalResizer');
+            const consoleResizer = document.getElementById('consoleResizer');
+            const chatSection = document.getElementById('chatSection');
+            const consoleSection = document.getElementById('consoleSection');
+
+            if (
+                !mainContainer ||
+                !leftPanel ||
+                !verticalResizer ||
+                !horizontalResizer ||
+                !consoleResizer ||
+                !chatSection ||
+                !consoleSection
+            ) {
+                return;
+            }
+
+            const MIN_LEFT = 320;
+            const MIN_RIGHT = 360;
+            const MIN_CHAT = 160;
+            const MIN_CODE = 200;
+            const MIN_CONSOLE = 140;
+            const MIN_GAME = 280;
+
+            let activeResize = null;
+
+            const clampChatHeight = () => {
+                const panelRect = leftPanel.getBoundingClientRect();
+                const currentBasis = parseFloat(chatSection.style.flexBasis || getComputedStyle(chatSection).height || MIN_CHAT);
+                const maxChat = Math.max(MIN_CHAT, panelRect.height - MIN_CODE);
+                const clamped = Math.min(Math.max(currentBasis, MIN_CHAT), maxChat);
+                chatSection.style.flexBasis = `${clamped}px`;
+            };
+
+            const clampConsoleHeight = () => {
+                const panelRect = document.getElementById('rightPanel')?.getBoundingClientRect();
+                if (!panelRect) return;
+                const currentBasis = parseFloat(consoleSection.style.flexBasis || getComputedStyle(consoleSection).height || MIN_CONSOLE);
+                const maxConsole = Math.max(MIN_CONSOLE, panelRect.height - MIN_GAME);
+                const clamped = Math.min(Math.max(currentBasis, MIN_CONSOLE), maxConsole);
+                consoleSection.style.flexBasis = `${clamped}px`;
+            };
+
+            chatSection.style.flexBasis = `${parseFloat(getComputedStyle(chatSection).height) || 360}px`;
+            consoleSection.style.flexBasis = `${parseFloat(getComputedStyle(consoleSection).height) || 200}px`;
+
+            const stopResizing = () => {
+                if (!activeResize) return;
+                activeResize = null;
+                document.body.classList.remove('resizing');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+            };
+
+            const onPointerMove = (event) => {
+                if (!activeResize) return;
+
+                if (activeResize === 'vertical') {
+                    const containerRect = mainContainer.getBoundingClientRect();
+                    let newWidth = event.clientX - containerRect.left;
+                    const maxLeft = containerRect.width - MIN_RIGHT;
+                    newWidth = Math.min(Math.max(newWidth, MIN_LEFT), Math.max(MIN_LEFT, maxLeft));
+                    leftPanel.style.flexBasis = `${newWidth}px`;
+                    clampChatHeight();
+                } else if (activeResize === 'horizontal') {
+                    const panelRect = leftPanel.getBoundingClientRect();
+                    let newChatHeight = panelRect.bottom - event.clientY;
+                    const maxChat = Math.max(MIN_CHAT, panelRect.height - MIN_CODE);
+                    newChatHeight = Math.min(Math.max(newChatHeight, MIN_CHAT), maxChat);
+                    chatSection.style.flexBasis = `${newChatHeight}px`;
+                } else if (activeResize === 'console') {
+                    const rightPanel = document.getElementById('rightPanel');
+                    if (!rightPanel) return;
+                    const panelRect = rightPanel.getBoundingClientRect();
+                    let newConsoleHeight = panelRect.bottom - event.clientY;
+                    const maxConsole = Math.max(MIN_CONSOLE, panelRect.height - MIN_GAME);
+                    newConsoleHeight = Math.min(Math.max(newConsoleHeight, MIN_CONSOLE), maxConsole);
+                    consoleSection.style.flexBasis = `${newConsoleHeight}px`;
+                }
+            };
+
+            const startResize = (type, cursor) => (event) => {
+                activeResize = type;
+                document.body.classList.add('resizing');
+                document.body.style.cursor = cursor;
+                document.body.style.userSelect = 'none';
+                event.preventDefault();
+            };
+
+            verticalResizer.addEventListener('mousedown', startResize('vertical', 'col-resize'));
+            horizontalResizer.addEventListener('mousedown', startResize('horizontal', 'row-resize'));
+            consoleResizer.addEventListener('mousedown', startResize('console', 'row-resize'));
+
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', stopResizing);
+            window.addEventListener('blur', stopResizing);
+
+            window.addEventListener('resize', () => {
+                const containerRect = mainContainer.getBoundingClientRect();
+                const leftWidth = leftPanel.getBoundingClientRect().width;
+                const maxLeft = containerRect.width - MIN_RIGHT;
+                if (leftWidth > maxLeft) {
+                    leftPanel.style.flexBasis = `${Math.max(MIN_LEFT, maxLeft)}px`;
+                }
+                clampChatHeight();
+                clampConsoleHeight();
+            });
+
+            clampChatHeight();
+            clampConsoleHeight();
+        }
+
+        function initPreviewToggle() {
+            const previewButton = document.getElementById('fullscreenPreviewBtn');
+            if (!previewButton) return;
+
+            previewButton.addEventListener('click', () => {
+                const isFullscreen = document.body.classList.contains('fullscreen-preview');
+
+                if (isFullscreen) {
+                    document.body.classList.remove('fullscreen-preview');
+                    previewButton.textContent = 'FULL SCREEN';
+                    previewButton.setAttribute('aria-pressed', 'false');
+                } else {
+                    document.body.classList.add('fullscreen-preview');
+                    previewButton.textContent = 'EXIT FULL SCREEN';
+                    previewButton.setAttribute('aria-pressed', 'true');
+                }
+
+                previewButton.blur();
+                window.dispatchEvent(new Event('resize'));
+                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+            });
+        }
+
+        // VibeGame XML Linter
+        const vibegameLinter = linter(async (view) => {
+            const code = view.state.doc.toString();
+
+            try {
+                const response = await fetch('/api/validate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const result = await response.json();
+
+                if (!result.valid && result.errors) {
+                    // Map errors to specific positions in the document
+                    const diagnostics = [];
+
+                    for (const err of result.errors) {
+                        // If we have a line number, use it; otherwise show at start
+                        let from = 0;
+                        let to = 10;
+
+                        if (err.line && err.line > 0) {
+                            const line = view.state.doc.line(err.line);
+                            from = line.from;
+                            to = line.to;
+                        }
+
+                        diagnostics.push({
+                            from: from,
+                            to: to,
+                            severity: 'warning',  // Changed to warning so it's less aggressive
+                            message: err.message
+                        });
+                    }
+
+                    return diagnostics;
+                }
+
+                return [];
+            } catch (error) {
+                console.error('Linting error:', error);
+                return [];
+            }
+        }, {
+            delay: 1000  // Increased debounce to reduce noise while typing
+        });
+
+        // Initialize CodeMirror when DOM is ready
+        window.initCodeMirror = function() {
+            const editorContainer = document.getElementById('codeEditor');
+            const initialCode = editorContainer.value;
+
+            const editor = new EditorView({
+                state: EditorState.create({
+                    doc: initialCode,
+                    extensions: [
+                        basicSetup,
+                        xml(),
+                        oneDark,
+                        lintGutter(),
+                        vibegameLinter,
+                        keymap.of([
+                            indentWithTab,
+                            {
+                                key: 'Mod-s',
+                                run: () => {
+                                    saveToLocalStorage();
+                                    return true;
+                                }
+                            },
+                            {
+                                key: 'Mod-Enter',
+                                run: () => {
+                                    updateGame();
+                                    return true;
+                                }
+                            },
+                            {
+                                key: 'Shift-Alt-f',
+                                run: () => {
+                                    formatCode();
+                                    return true;
+                                }
+                            }
+                        ]),
+                        EditorView.updateListener.of((update) => {
+                            if (update.docChanged) {
+                                // Debounce the updates
+                                clearTimeout(window.codeUpdateTimeout);
+                                window.codeUpdateTimeout = setTimeout(updateGame, 1000);
+                            }
+                        })
+                    ]
+                }),
+                parent: editorContainer.parentElement
+            });
+
+            // Hide the textarea
+            editorContainer.style.display = 'none';
+
+            // Store editor globally
+            window.codeMirrorEditor = editor;
+
+            // Helper function to get current code
+            window.getEditorCode = function() {
+                return window.codeMirrorEditor ?
+                    window.codeMirrorEditor.state.doc.toString() :
+                    document.getElementById('codeEditor').value;
+            };
+
+            // Helper function to set code
+            window.setEditorCode = function(code) {
+                if (window.codeMirrorEditor) {
+                    window.codeMirrorEditor.dispatch({
+                        changes: {
+                            from: 0,
+                            to: window.codeMirrorEditor.state.doc.length,
+                            insert: code
+                        }
+                    });
+                } else {
+                    document.getElementById('codeEditor').value = code;
+                }
+            };
+        };
+    </script>
+
+    <script>
+        const BASE_EXAMPLE_PROMPTS = [
+            { emoji: '🧱', text: 'Add walls around the arena' },
+            { emoji: '🌈', text: 'Change sky color to sunset orange' },
+            { emoji: '📏', text: 'Increase ground size by 100%' },            
+        ];
+
+        const TEMPLATE_EXAMPLE_PROMPTS = {
+            'zombie-shooter': [
+                { emoji: '❤️', text: 'Increase player health to 150' },
+                { emoji: '💚', text: 'Regenerate player health to full' },
+                { emoji: '🔫', text: 'Increase weapon damage to 35' },
+                { emoji: '🧟', text: 'Spawn 5 more zombies around the player' },
+                { emoji: '⚡', text: 'Make zombies move faster by 2' },
+                { emoji: '🛡️', text: 'Add cover walls near the player' }
+            ],
+            scratch: [
+                { emoji: '🧟', text: 'Add a zombie to the map' },
+                { emoji: '🟢', text: 'Give the player a weapon' },
+                { emoji: '❤️', text: 'Show the player health bar' },
+                { emoji: '❤️', text: 'Show the Zombie health bar' },
+                { emoji: '🔴', text: 'Add 3 more zombies' },
+                { emoji: '🚀', text: 'Increase player jump-height by 10' },
+                { emoji: '🎯', text: 'Move the player start position to 0 2 0' }
+            ]
+        };
+
+        let exampleQueue = [];
+
+        function getExamplePromptsForTemplate(template) {
+            return [
+                ...BASE_EXAMPLE_PROMPTS,
+                ...(TEMPLATE_EXAMPLE_PROMPTS[template] || [])
+            ];
+        }
+
+        let gameRunning = false;
+        let gameOverActive = false;
+        let pendingTemplateSelection = false;
+        let pointerLocked = false;
+        let pointerLockInitialized = false;
+        let pointerLockCanvas = null;
+        const defaultGameOverTitle = 'Game Over';
+        const defaultGameOverMessage = 'Zombies overwhelmed the player. Ready to jump back into the fight?';
+
+        // Initialize the game
+        function initGame() {
+            try {
+                if (window.GAME) {
+                    logToConsole('Game script loaded!', 'success');
+                    updateGame();
+                    initPointerLock();
+                } else {
+                    logToConsole('Failed to load VibeGame', 'error');
+                }
+            } catch (error) {
+                logToConsole('Error initializing game: ' + error.message, 'error');
+            }
+        }
+
+        // Update the game with current code
+        function updateGame() {
+            const code = window.getEditorCode ? window.getEditorCode() : document.getElementById('codeEditor').value;
+            const canvas = document.getElementById('game-canvas');
+
+            updateMobileShootButtonVisibility();
+
+            const previousWorld = document.querySelector('world');
+            const previousRuntime = window.GAME ? window.GAME._currentRuntime : null;
+
+            try {
+            hideGameOverOverlay();
+                // Clear the canvas
+                canvas.innerHTML = '';
+
+                // Create a temporary container to parse the world XML
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = code;
+
+                // Move the world element to the canvas
+                const worldElement = tempDiv.querySelector('world');
+                if (worldElement) {
+                    // Set the canvas attribute
+                    worldElement.setAttribute('canvas', '#game-canvas');
+
+                    // Clear any existing world elements
+                    const existingWorld = document.querySelector('world');
+                    if (existingWorld) {
+                        existingWorld.remove();
+                    }
+
+                    // Add the world to the document
+                    document.body.appendChild(worldElement);
+
+                    if (window.GAME && typeof window.GAME.run === 'function') {
+                        if (window.GAME._currentRuntime) {
+                            try {
+                                window.GAME._currentRuntime.destroy();
+                            } catch (err) {
+                                console.warn('Failed to destroy previous runtime', err);
+                            }
+                            window.GAME._currentRuntime = null;
+                        }
+
+                        const runResult = window.GAME.run();
+                        if (runResult && typeof runResult.then === 'function') {
+                            runResult
+                                .then((runtime) => {
+                                    window.GAME._currentRuntime = runtime;
+                                })
+                                .catch((error) => {
+                                    console.error('Failed to start runtime', error);
+                                });
+                        }
+
+                        logToConsole('✅ Game started!', 'success');
+                        gameRunning = true;
+                        updateMobileShootButtonVisibility();
+                    }
+                } else {
+                    logToConsole('No <world> element found in code', 'error');
+                    if (previousWorld) {
+                        document.body.appendChild(previousWorld);
+                    }
+                    if (previousRuntime) {
+                        window.GAME._currentRuntime = previousRuntime;
+                    }
+                }
+            } catch (error) {
+                logToConsole('Error updating game: ' + error.message, 'error');
+                if (previousWorld) {
+                    document.body.appendChild(previousWorld);
+                }
+                if (previousRuntime) {
+                    window.GAME._currentRuntime = previousRuntime;
+                }
+            }
+        }
+
+        // Restart the game
+        function restartGame() {
+            logToConsole('🔄 Restarting game...', 'info');
+            updateGame();
+        }
+
+        function showGameOverOverlay(title = defaultGameOverTitle, message = defaultGameOverMessage) {
+            const overlay = document.getElementById('gameOverOverlay');
+            if (!overlay) return;
+            const titleEl = document.getElementById('gameOverTitle');
+            const messageEl = document.getElementById('gameOverMessage');
+            if (titleEl) titleEl.textContent = title;
+            if (messageEl) messageEl.textContent = message;
+            overlay.classList.add('visible');
+            overlay.setAttribute('aria-hidden', 'false');
+        }
+
+        function hideGameOverOverlay() {
+            const overlay = document.getElementById('gameOverOverlay');
+            if (!overlay) return;
+            overlay.classList.remove('visible');
+            overlay.setAttribute('aria-hidden', 'true');
+            const titleEl = document.getElementById('gameOverTitle');
+            const messageEl = document.getElementById('gameOverMessage');
+            if (titleEl) titleEl.textContent = defaultGameOverTitle;
+            if (messageEl) messageEl.textContent = defaultGameOverMessage;
+            gameOverActive = false;
+        }
+
+        // Console logging
+        function logToConsole(message, type = 'info') {
+            const consoleEl = document.getElementById('consoleContent');
+            if (!consoleEl) return;
+
+            const line = document.createElement('div');
+            line.className = 'console-line';
+
+            const icon = document.createElement('div');
+            icon.className = `console-icon ${type}`;
+
+            const textNode = document.createElement('span');
+            textNode.textContent = message;
+
+            line.appendChild(icon);
+            line.appendChild(textNode);
+            consoleEl.appendChild(line);
+
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        window.addEventListener('vibegame:gameover', () => {
+            if (gameOverActive) return;
+            gameOverActive = true;
+            showGameOverOverlay();
+            logToConsole('💀 Game over! Zombies overwhelmed the player. Hit restart to try again.', 'error');
+            clearMovementInput();
+            simulateJumpInput(false);
+        });
+
+        window.addEventListener('vibegame:win', () => {
+            if (gameOverActive) return;
+            gameOverActive = true;
+            showGameOverOverlay('You Win!', 'All zombies were defeated. Tap restart to play again.');
+            logToConsole('🏆 Victory! All zombies defeated.', 'success');
+            clearMovementInput();
+            simulateJumpInput(false);
+        });
+
+        function clearConsole() {
+            document.getElementById('consoleContent').innerHTML = '';
+        }
+
+        // Chat functionality
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Add user message to chat
+            addMessageToChat(message, 'user');
+            input.value = '';
+
+            // Check if examples should be shown (won't show anymore since user has sent a message)
+            checkShouldShowExamples();
+
+            // Disable send button
+            const sendButton = document.getElementById('sendButton');
+            sendButton.disabled = true;
+            sendButton.textContent = 'Thinking...';
+
+            try {
+                // Call the AI response function
+                await simulateAIResponse(message);
+            } catch (error) {
+                addMessageToChat('Sorry, I encountered an error: ' + error.message, 'assistant');
+            } finally {
+                sendButton.disabled = false;
+                sendButton.textContent = 'Send';
+            }
+        }
+
+        // Get AI name based on current provider
+        function getModelDisplayName(modelId) {
+            if (!modelId) return '';
+
+            // Convert model ID to user-friendly display name
+            switch (modelId) {
+                case 'llama-3.1-8b-instant':
+                    return 'Llama 3.1 8B';
+                case 'llama-3.3-70b-versatile':
+                    return 'Llama 3.3 70B';
+                case 'groq/compound':
+                    return 'Groq Compound';
+                case 'groq/compound-mini':
+                    return 'Compound Mini';
+                case 'claude-3-sonnet-20240229':
+                    return 'Claude 3 Sonnet';
+                case 'claude-3-haiku-20240307':
+                    return 'Claude 3 Haiku';
+                case 'claude-3-opus-20240229':
+                    return 'Claude 3 Opus';
+                case 'meta-llama/Llama-3.2-3B-Instruct':
+                    return 'Llama 3.2 3B (HF)';
+                default:
+                    return modelId;
+            }
+        }
+
+        function getAIName() {
+            const provider = currentSettings.provider || 'groq-public';
+            const model = currentSettings.model;
+            const modelDisplay = getModelDisplayName(model);
+
+            let baseName;
+            switch (provider) {
+                case 'groq-public':
+                    baseName = 'Groq AI (Public)';
+                    break;
+                case 'groq':
+                    baseName = 'Groq AI';
+                    break;
+                case 'anthropic':
+                    baseName = 'Claude';
+                    break;
+                case 'huggingface':
+                    baseName = 'Hugging Face';
+                    break;
+                case 'huggingface-public':
+                    baseName = 'Hugging Face (Free)';
+                    break;
+                default:
+                    baseName = 'AI Assistant';
+            }
+
+            return modelDisplay ? `${baseName} (${modelDisplay})` : baseName;
+        }
+
+        function formatProviderDisplayName(providerInfo) {
+            if (!providerInfo) return getAIName();
+            if (providerInfo.displayName) return providerInfo.displayName;
+
+            switch (providerInfo.name) {
+                case 'groq':
+                    return providerInfo.isPublic ? 'Groq AI (Public)' : 'Groq AI';
+                case 'anthropic':
+                    return 'Claude';
+                case 'huggingface':
+                    return providerInfo.isPublic ? 'Hugging Face (Free)' : 'Hugging Face';
+                default:
+                    return providerInfo.name || getAIName();
+            }
+        }
+
+        function resolveAINameFromProvider(providerInfo) {
+            if (!providerInfo) {
+                return getAIName();
+            }
+
+            const providerDisplay = formatProviderDisplayName(providerInfo);
+            const modelDisplay = getModelDisplayName(providerInfo.model);
+            return modelDisplay ? `${providerDisplay} (${modelDisplay})` : providerDisplay;
+        }
+
+        // Update the default AI name in the welcome message
+        function updateDefaultAIName() {
+            const defaultNameElement = document.getElementById('defaultAIName');
+            if (defaultNameElement) {
+                defaultNameElement.textContent = getAIName();
+            }
+        }
+
+        function addMessageToChat(message, sender, aiName = null) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            const header = document.createElement('div');
+            header.className = 'message-header';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.textContent = sender === 'user' ? '👤' : '🤖';
+
+            const name = document.createElement('span');
+            name.textContent = sender === 'user' ? 'You' : (aiName || getAIName());
+
+            header.appendChild(avatar);
+            header.appendChild(name);
+
+            const content = document.createElement('div');
+            content.textContent = message;
+
+            messageDiv.appendChild(header);
+            messageDiv.appendChild(content);
+            chatMessages.appendChild(messageDiv);
+
+            // Auto-scroll to bottom
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        const warningBannerEl = document.getElementById('warningBanner');
+        const warningMessageEl = document.getElementById('warningMessage');
+        const defaultWarningText = warningMessageEl ? warningMessageEl.textContent : 'There was a problem talking to the AI.';
+
+        function showWarning(message = defaultWarningText) {
+            if (!warningBannerEl) return;
+            if (warningMessageEl && message) {
+                warningMessageEl.textContent = message;
+            }
+            warningBannerEl.classList.add('show');
+        }
+
+        function hideWarning() {
+            if (!warningBannerEl) return;
+            warningBannerEl.classList.remove('show');
+        }
+
+        async function simulateAIResponse(userMessage) {
+            const currentCode = window.getEditorCode ? window.getEditorCode() : document.getElementById('codeEditor').value;
+            const provider = currentSettings.provider;
+            let effectiveKey = currentSettings.apiKeys?.[provider] || '';
+            if (!effectiveKey && provider === 'huggingface-public') {
+                effectiveKey = currentSettings.apiKeys?.huggingface || '';
+            }
+            currentSettings.apiKey = effectiveKey;
+
+            try {
+                // Call the actual AI API with current settings
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: userMessage,
+                        currentCode: currentCode,
+                        settings: currentSettings
+                    })
+                });
+
+                let responseData = null;
+                try {
+                    responseData = await response.clone().json();
+                } catch (_err) {
+                    responseData = null;
+                }
+
+                if (!response.ok) {
+                    if (response.status === 429) {
+                        showWarning('Rate limit reached! Please switch to a different provider in Settings (icon on top right) or use your own API key for unlimited access.');
+                    } else {
+                        const message = (responseData && (responseData.response || responseData.message)) || `LLM request failed with status ${response.status}.`;
+                        showWarning(message + ' Please try again or change providers.');
+                    }
+                    const error = new Error(`HTTP error! status: ${response.status}`);
+                    error.status = response.status;
+                    throw error;
+                }
+
+                const data = responseData ?? await response.json();
+
+                // Check for rate limiting or fallback notices
+                if (data.fallback && data.fallback.message) {
+                    showWarning(data.fallback.message);
+                } else if (data.rateLimited) {
+                    showWarning('Rate limit reached! Please switch to a different provider in Settings (icon on top right) or use your own API key for unlimited access.');
+                } else {
+                    hideWarning();
+                }
+
+                // Update the code editor if new code was provided
+                if (data.code && data.code !== currentCode) {
+                    if (window.setEditorCode) {
+                        window.setEditorCode(data.code);
+                    } else {
+                        document.getElementById('codeEditor').value = data.code;
+                    }
+                    // Cancel any pending debounced update
+                    clearTimeout(window.codeUpdateTimeout);
+                    updateGame();
+                }
+
+                // Use server-reported provider info for display name
+                const providerInfo = data.provider;
+                const aiName = resolveAINameFromProvider(providerInfo);
+
+                addMessageToChat(data.response, 'assistant', aiName);
+
+            } catch (error) {
+                console.error('Error calling API:', error);
+
+                if (error && error.status === 429) {
+                    showWarning('Rate limit reached! Please switch to a different provider in Settings (icon on top right) or use your own API key for unlimited access.');
+                    return;
+                }
+
+                showWarning('LLM request failed. Using offline fallback response.');
+
+                // Fallback to simple pattern matching if API fails
+                const { response, newCode } = getSimpleResponse(userMessage, currentCode);
+
+                if (newCode !== currentCode) {
+                    if (window.setEditorCode) {
+                        window.setEditorCode(newCode);
+                    } else {
+                        document.getElementById('codeEditor').value = newCode;
+                    }
+                    // Cancel any pending debounced update
+                    clearTimeout(window.codeUpdateTimeout);
+                    updateGame();
+                }
+
+                addMessageToChat(response + ' (Using fallback mode - API unavailable)', 'assistant', getAIName());
+            }
+        }
+
+        // Fallback pattern matching for when API is unavailable
+        function getSimpleResponse(userMessage, currentCode) {
+            let newCode = currentCode;
+            let response = "I've updated the world based on your request!";
+
+            if (userMessage.toLowerCase().includes('add') && userMessage.toLowerCase().includes('ball')) {
+                const randomX = (Math.random() - 0.5) * 10;
+                const randomZ = (Math.random() - 0.5) * 10;
+                const colors = ['#ff4500', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+                const newBall = `  <dynamic-part pos="${randomX.toFixed(1)} 4 ${randomZ.toFixed(1)}" shape="sphere" size="1" color="${randomColor}"></dynamic-part>`;
+                newCode = newCode.replace('</world>', newBall + '\n</world>');
+                response = `Added a new ${randomColor} ball at position (${randomX.toFixed(1)}, 4, ${randomZ.toFixed(1)})!`;
+            }
+            else if (userMessage.toLowerCase().includes('wall')) {
+                const walls = `
+  <!-- Walls -->
+  <static-part pos="10 2 0" shape="box" size="1 4 20" color="#8B4513"></static-part>
+  <static-part pos="-10 2 0" shape="box" size="1 4 20" color="#8B4513"></static-part>
+  <static-part pos="0 2 10" shape="box" size="20 4 1" color="#8B4513"></static-part>
+  <static-part pos="0 2 -10" shape="box" size="20 4 1" color="#8B4513"></static-part>`;
+                newCode = newCode.replace('</world>', walls + '\n</world>');
+                response = "Added walls around the ground to create an enclosed area!";
+            }
+            else if (
+                userMessage.toLowerCase().includes('player') &&
+                userMessage.toLowerCase().includes('neon')
+            ) {
+                const neonPlayer = `  <player pos="0 1 0" color="#39FF14"></player>`;
+                newCode = newCode.replace('</world>', neonPlayer + '\n</world>');
+                response = "Changed the player color to neon green!";
+            }
+            else if (userMessage.toLowerCase().includes('player')) {
+                const player = `  <player pos="0 1 5" color="#4169E1"></player>`;
+                newCode = newCode.replace('</world>', player + '\n</world>');
+                response = "Added a player character! Use WASD to move and Space to jump.";
+            }
+            else if (userMessage.toLowerCase().includes('maze')) {
+                const maze = `
+  <!-- Simple Maze -->
+  <static-part pos="3 1 0" shape="box" size="1 2 6" color="#696969"></static-part>
+  <static-part pos="-3 1 0" shape="box" size="1 2 6" color="#696969"></static-part>
+  <static-part pos="0 1 3" shape="box" size="4 2 1" color="#696969"></static-part>
+  <static-part pos="0 1 -3" shape="box" size="4 2 1" color="#696969"></static-part>
+  <static-part pos="6 1 6" shape="box" size="8 2 1" color="#696969"></static-part>`;
+                newCode = newCode.replace('</world>', maze + '\n</world>');
+                response = "Created a simple maze layout with walls and passages!";
+            }
+            else {
+                response = "I understand you want to modify the world, but I need more specific instructions. Try asking me to 'add another ball', 'make walls', or 'add a player'.";
+            }
+
+            return { response, newCode };
+        }
+
+        function renderExamples() {
+            const container = document.getElementById('examples');
+            if (!container) return;
+            container.innerHTML = '';
+            if (exampleQueue.length < 2) {
+                exampleQueue = getExamplePromptsForTemplate(currentTemplate);
+            }
+
+            const toShow = exampleQueue.splice(0, 2);
+            toShow.forEach((item) => {
+                const button = document.createElement('div');
+                button.className = 'example-prompt';
+                button.textContent = `${item.emoji} ${item.text}`;
+                button.addEventListener('click', () => sendExample(item.text));
+                container.appendChild(button);
+            });
+            exampleQueue.push(...toShow);
+        }
+
+        function sendExample(text) {
+            const input = document.getElementById('chatInput');
+            if (input) {
+                input.value = text;
+            }
+
+            const index = exampleQueue.findIndex((item) => item.text === text);
+            if (index > -1) {
+                const [used] = exampleQueue.splice(index, 1);
+                exampleQueue.push(used);
+            }
+            renderExamples();
+
+            hideExamples();
+            sendMessage();
+        }
+
+        function hideExamples() {
+            const examples = document.getElementById('examples');
+            if (examples) {
+                examples.classList.add('hidden');
+            }
+        }
+
+        function showExamples() {
+            const examples = document.getElementById('examples');
+            const chatMessages = document.getElementById('chatMessages');
+
+            // Only show examples if there are no user messages yet
+            const hasUserMessages = chatMessages.querySelectorAll('.message.user').length > 0;
+
+            if (examples && !hasUserMessages) {
+                renderExamples();
+                examples.classList.remove('hidden');
+            }
+        }
+
+        function checkShouldShowExamples() {
+            const chatMessages = document.getElementById('chatMessages');
+            const hasUserMessages = chatMessages.querySelectorAll('.message.user').length > 0;
+
+            if (hasUserMessages) {
+                hideExamples();
+            } else {
+                showExamples();
+            }
+        }
+
+        // Handle Enter key in chat input
+        document.getElementById('chatInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Hide examples when user starts typing
+        document.getElementById('chatInput').addEventListener('input', function(e) {
+            const value = e.target.value.trim();
+            if (value.length > 0) {
+                hideExamples();
+            } else {
+                showExamples();
+            }
+        });
+
+        // Hide examples when user focuses on input and types
+        document.getElementById('chatInput').addEventListener('focus', function(e) {
+            if (e.target.value.trim().length > 0) {
+                hideExamples();
+            }
+        });
+
+        // Note: Code changes are now handled by CodeMirror updateListener
+        // The textarea input listener is no longer needed
+
+        // Error handling
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorPopup').style.display = 'block';
+        }
+
+        function closeError() {
+            document.getElementById('errorPopup').style.display = 'none';
+        }
+
+        // Settings Management
+        let currentSettings = {
+            provider: 'groq-public',
+            apiKey: '',
+            apiKeys: {},
+            model: 'llama-3.3-70b-versatile'
+        };
+
+        // Load settings from localStorage
+        function loadSettings() {
+            const saved = localStorage.getItem('vibegame-ai-settings');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                currentSettings = {
+                    ...currentSettings,
+                    ...parsed,
+                    apiKeys: { ...(parsed.apiKeys || {}), ...(currentSettings.apiKeys || {}) }
+                };
+            }
+            currentSettings.apiKeys = currentSettings.apiKeys || {};
+            currentSettings.apiKey = currentSettings.apiKeys[currentSettings.provider] || '';
+            updateSettingsUI();
+            updateDefaultAIName();
+        }
+
+        // Save settings to localStorage
+        function saveSettings() {
+            localStorage.setItem('vibegame-ai-settings', JSON.stringify(currentSettings));
+        }
+
+        // Update the settings UI based on current settings
+        function updateSettingsUI() {
+            const providerSelect = document.getElementById('providerSelect');
+            const apiKeyGroup = document.getElementById('apiKeyGroup');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const modelSelect = document.getElementById('modelSelect');
+            const providerStatus = document.getElementById('providerStatus');
+
+            providerSelect.value = currentSettings.provider;
+            apiKeyInput.value = '';
+            apiKeyInput.dataset.hasStoredKey = 'false';
+            const provider = currentSettings.provider;
+            const requiresApiKey = provider === 'groq' || provider === 'anthropic' || provider === 'huggingface';
+            const storedKey = currentSettings.apiKeys?.[provider] || '';
+            currentSettings.apiKey = storedKey;
+
+            // Show/hide API key input based on provider
+            if (requiresApiKey) {
+                apiKeyGroup.style.display = 'block';
+                if (storedKey) {
+                    providerStatus.textContent = 'CONFIGURED';
+                    providerStatus.className = 'provider-status configured';
+                    apiKeyInput.placeholder = 'Leave blank to keep current key';
+                    apiKeyInput.dataset.hasStoredKey = 'true';
+                } else {
+                    providerStatus.textContent = 'NOT CONFIGURED';
+                    providerStatus.className = 'provider-status not-configured';
+                    apiKeyInput.placeholder = 'Enter your API key';
+                    apiKeyInput.dataset.hasStoredKey = 'false';
+                }
+            } else {
+                apiKeyGroup.style.display = 'none';
+                providerStatus.textContent = provider === 'huggingface-public' ? 'OPTIONAL' : 'PUBLIC';
+                providerStatus.className = 'provider-status public';
+                apiKeyInput.placeholder = 'Enter your API key';
+                apiKeyInput.dataset.hasStoredKey = 'false';
+            }
+
+            // Update model options based on provider
+            updateModelOptions();
+        }
+
+        // Update available models based on selected provider
+        function updateModelOptions() {
+            const modelSelect = document.getElementById('modelSelect');
+            const provider = currentSettings.provider;
+
+            modelSelect.innerHTML = '';
+
+            let models = [];
+            if (provider.startsWith('groq')) {
+                models = [
+                    { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile' },
+                    { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant' },
+                    { id: 'groq/compound', name: 'Groq Compound' },
+                ];
+            } else if (provider === 'anthropic') {
+                models = [
+                    // Latest & Recommended (2025)
+                    { id: 'claude-sonnet-4-5-20250929', name: 'Claude Sonnet 4.5' },        // Best for coding & agents
+                    { id: 'claude-opus-4-1-20250805', name: 'Claude Opus 4.1' },            // Most powerful
+                    { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' },            // Balanced performance
+
+                    // Mid-tier
+                    { id: 'claude-3-7-sonnet-20241022', name: 'Claude Sonnet 3.7' },        // Hybrid reasoning
+                    { id: 'claude-3-5-haiku-20241022', name: 'Claude Haiku 3.5' },          // Fast & economical
+                ];
+            } else if (provider.startsWith('huggingface')) {
+                models = [
+                    { id: 'meta-llama/Llama-3.2-3B-Instruct', name: 'Llama 3.2 3B Instruct' },
+                    { id: 'meta-llama/Llama-3.1-8B-Instruct', name: 'Llama 3.1 8B Instruct' }
+                ];
+            }
+
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model.id;
+                option.textContent = model.name;
+                modelSelect.appendChild(option);
+            });
+
+            const availableIds = models.map((model) => model.id);
+            if (availableIds.length > 0) {
+                if (!availableIds.includes(currentSettings.model)) {
+                    currentSettings.model = availableIds[0];
+                }
+                modelSelect.value = currentSettings.model;
+            } else {
+                currentSettings.model = '';
+            }
+        }
+
+        // Format XML code
+        function formatCode() {
+            try {
+                const code = window.getEditorCode ? window.getEditorCode() : document.getElementById('codeEditor').value;
+
+                // Simple XML formatter
+                let formatted = code;
+
+                // Remove extra whitespace
+                formatted = formatted.trim();
+
+                // Add proper indentation
+                let indent = 0;
+                const lines = [];
+                const parts = formatted.split(/>\s*</);
+
+                for (let i = 0; i < parts.length; i++) {
+                    let part = parts[i];
+
+                    // Add back the angle brackets
+                    if (i > 0) part = '<' + part;
+                    if (i < parts.length - 1) part = part + '>';
+
+                    // Check if this is a closing tag
+                    if (part.match(/^<\//)) {
+                        indent--;
+                    }
+
+                    // Add indentation
+                    lines.push('  '.repeat(Math.max(0, indent)) + part.trim());
+
+                    // Check if this is an opening tag (not self-closing or closing)
+                    if (part.match(/^<\w/) && !part.match(/\/>$/) && !part.match(/^<\//)) {
+                        indent++;
+                    }
+                }
+
+                formatted = lines.join('\n');
+
+                // Update editor
+                if (window.setEditorCode) {
+                    window.setEditorCode(formatted);
+                } else {
+                    document.getElementById('codeEditor').value = formatted;
+                }
+
+                logToConsole('✨ Code formatted', 'success');
+            } catch (error) {
+                logToConsole('Error formatting code: ' + error.message, 'error');
+            }
+        }
+
+        // Save to localStorage
+        function saveToLocalStorage() {
+            const code = window.getEditorCode ? window.getEditorCode() : document.getElementById('codeEditor').value;
+            const templateKey = `vibegame-code-${currentTemplate}`;
+            localStorage.setItem(templateKey, code);
+            localStorage.setItem('vibegame-code', code); // Also save to legacy key
+            logToConsole('💾 Code saved to local storage', 'success');
+        }
+
+        // Mobile Support Functions
+        function isMobile() {
+            const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            const userAgent = navigator.userAgent || navigator.vendor || window.opera || '';
+            const isKnownTablet = /iPad|Android|Tablet/i.test(userAgent);
+            const isModernIPad =
+                navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+            return window.innerWidth <= 768 || (hasTouch && (isKnownTablet || isModernIPad));
+        }
+
+        function initMobileSupport() {
+            const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            const mobile = isMobile();
+            const mobileControls = document.getElementById('mobileControls');
+            const toolbarHint = document.getElementById('toolbarHint');
+
+            console.log('🔍 Mobile Support Debug:', { hasTouch, mobile, mobileControls: !!mobileControls });
+
+            if (!mobileControls) {
+                console.warn('⚠️ Mobile controls container not found');
+                return;
+            }
+
+            // Hide toolbar hint on touch devices
+            if (hasTouch && toolbarHint) {
+                toolbarHint.style.display = 'none';
+            }
+
+            if (mobile) {
+                // Show mobile tabs and controls
+                document.getElementById('mobileTabs').style.display = 'flex';
+                mobileControls.classList.add('active');
+                console.log('✅ Mobile mode: added active class', mobileControls.classList.contains('active'));
+
+                // Initialize tab system
+                initMobileTabs();
+
+                // Initialize mobile game controls
+                initMobileControls();
+
+                // Initialize keyboard handling
+                initMobileKeyboardHandling();
+
+                logToConsole('📱 Mobile mode activated', 'info');
+            } else if (hasTouch) {
+                // For touch devices with larger screens (like iPad), only show controls
+                mobileControls.classList.add('active');
+                console.log('✅ Touch mode: added active class', mobileControls.classList.contains('active'));
+                initMobileControls();
+                logToConsole('📱 Touch controls activated', 'info');
+            }
+
+            // Re-check on window resize
+            window.addEventListener('resize', function() {
+                const mobile = isMobile();
+                const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+                if (mobile) {
+                    document.getElementById('mobileTabs').style.display = 'flex';
+                    mobileControls.classList.add('active');
+                } else if (hasTouch) {
+                    document.getElementById('mobileTabs').style.display = 'none';
+                    mobileControls.classList.add('active');
+                } else {
+                    document.getElementById('mobileTabs').style.display = 'none';
+                    mobileControls.classList.remove('active');
+                }
+            });
+        }
+
+        function initMobileKeyboardHandling() {
+            const chatInput = document.getElementById('chatInput');
+            const chatMessages = document.getElementById('chatMessages');
+
+            // Handle virtual keyboard appearance
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', function() {
+                    const viewportHeight = window.visualViewport.height;
+                    const windowHeight = window.innerHeight;
+
+                    // If viewport shrinks significantly, keyboard is open
+                    if (windowHeight - viewportHeight > 150) {
+                        // Scroll chat input into view
+                        setTimeout(() => {
+                            chatInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                    }
+                });
+            }
+
+            // Auto-scroll to bottom when focusing input
+            chatInput.addEventListener('focus', function() {
+                setTimeout(() => {
+                    if (chatMessages) {
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }
+                }, 300);
+            });
+        }
+
+        function initMobileTabs() {
+            const tabs = document.querySelectorAll('.mobile-tab');
+            const sections = {
+                'game': document.getElementById('rightPanel'),
+                'chat': document.getElementById('chatSection'),
+                'code': document.getElementById('codeSection')
+            };
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Show/hide sections
+                    if (targetTab === 'game') {
+                        document.getElementById('rightPanel').style.display = 'flex';
+                        document.getElementById('leftPanel').style.display = 'none';
+                    } else if (targetTab === 'chat') {
+                        document.getElementById('rightPanel').style.display = 'none';
+                        document.getElementById('leftPanel').style.display = 'flex';
+                        document.getElementById('codeSection').style.display = 'none';
+                        document.getElementById('chatSection').style.display = 'flex';
+                    } else if (targetTab === 'code') {
+                        document.getElementById('rightPanel').style.display = 'none';
+                        document.getElementById('leftPanel').style.display = 'flex';
+                        document.getElementById('codeSection').style.display = 'flex';
+                        document.getElementById('chatSection').style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        // Mobile game controls
+        let joystickActive = false;
+        let joystickOrigin = { x: 0, y: 0 };
+        let moveDirection = { x: 0, y: 0 };
+        let joystickTouchId = null;
+        let cameraTouchId = null;
+        let canvasTouchId = null;
+        let shootTouchId = null;
+        let shootTouchStartX = 0;
+        let shootTouchStartY = 0;
+        let activeCameraControllers = 0;
+        let joystickRadius = 40;
+
+        function initMobileControls() {
+            const joystick = document.getElementById('virtualJoystick');
+            const thumb = document.getElementById('joystickThumb');
+            const jumpButton = document.getElementById('jumpButton');
+            const shootButton = document.getElementById('shootButton');
+            const cameraPad = document.getElementById('cameraPad');
+
+            if (cameraPad) {
+                cameraPad.classList.add('active');
+            }
+
+            const joystickPad = document.getElementById('joystickPad');
+            const gameContainer = document.querySelector('.game-container');
+
+            const getGameRect = () => (gameContainer ? gameContainer.getBoundingClientRect() : null);
+
+            const clampJoystickPosition = (x, y) => {
+                const rect = getGameRect();
+                if (!rect) return { x, y };
+                const halfWidth = rect.left + rect.width * 0.5;
+                const minX = rect.left + joystick.offsetWidth / 2 + 20;
+                const maxX = halfWidth - joystick.offsetWidth / 2 - 20;
+                const minY = rect.top + joystick.offsetHeight / 2 + 20;
+                const maxY = rect.bottom - joystick.offsetHeight / 2 - 20;
+                return {
+                    x: Math.max(minX, Math.min(maxX, x)),
+                    y: Math.max(minY, Math.min(maxY, y)),
+                };
+            };
+
+            let defaultJoystickPosition = null;
+
+            const setJoystickPosition = (x, y) => {
+                const rect = getGameRect();
+                if (!rect) return;
+                joystick.style.left = `${x - rect.left - joystick.offsetWidth / 2}px`;
+                joystick.style.top = `${y - rect.top - joystick.offsetHeight / 2}px`;
+                joystickOrigin = { x, y };
+            };
+
+            (function initializeJoystickPosition() {
+                const rect = getGameRect();
+                if (!rect) return;
+                const defaultPos = clampJoystickPosition(rect.left + 100, rect.bottom - 100);
+                defaultJoystickPosition = defaultPos;
+                setJoystickPosition(defaultPos.x, defaultPos.y);
+            })();
+
+            const startJoystickTouch = (touch, { recenter } = { recenter: false }) => {
+                if (joystickTouchId !== null || !touch) return false;
+                joystickTouchId = touch.identifier;
+                joystickActive = true;
+                const rect = joystick.getBoundingClientRect();
+                if (recenter) {
+                    const clamped = clampJoystickPosition(touch.clientX, touch.clientY);
+                    setJoystickPosition(clamped.x, clamped.y);
+                } else {
+                    joystickOrigin = {
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                    };
+                }
+                joystickRadius = Math.max(Math.min(rect.width, rect.height) / 2 - 12, 32);
+                thumb.style.transform = 'translate(-50%, -50%)';
+                moveDirection.x = 0;
+                moveDirection.y = 0;
+                simulateMovementInput(0, 0);
+                return true;
+            };
+
+            const moveJoystickTouch = (touch) => {
+                if (!joystickActive || joystickTouchId === null || !touch) return;
+                const deltaX = touch.clientX - joystickOrigin.x;
+                const deltaY = touch.clientY - joystickOrigin.y;
+                const maxRadius = Math.max(joystickRadius, 30);
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const limitedDistance = Math.min(distance, maxRadius);
+                const angle = Math.atan2(deltaY, deltaX);
+                const thumbX = Math.cos(angle) * limitedDistance;
+                const thumbY = Math.sin(angle) * limitedDistance;
+                thumb.style.transform = `translate(calc(-50% + ${thumbX}px), calc(-50% + ${thumbY}px))`;
+                moveDirection.x = Math.max(-1, Math.min(1, deltaX / maxRadius));
+                moveDirection.y = Math.max(-1, Math.min(1, deltaY / maxRadius));
+                simulateMovementInput(moveDirection.x, -moveDirection.y);
+            };
+
+            const endJoystickTouch = (touchList) => {
+                if (joystickTouchId === null) return;
+                const ended = Array.from(touchList).some((t) => t.identifier === joystickTouchId);
+                if (!ended) return;
+                joystickActive = false;
+                joystickTouchId = null;
+                thumb.style.transform = 'translate(-50%, -50%)';
+                moveDirection = { x: 0, y: 0 };
+                clearMovementInput();
+                if (defaultJoystickPosition) {
+                    setJoystickPosition(defaultJoystickPosition.x, defaultJoystickPosition.y);
+                }
+            };
+
+            joystick.addEventListener('touchstart', function(e) {
+                if (startJoystickTouch(e.changedTouches[0], { recenter: false })) {
+                    e.preventDefault();
+                }
+            });
+
+            joystick.addEventListener('touchmove', function(e) {
+                if (!joystickActive) return;
+                const touch = Array.from(e.touches).find((t) => t.identifier === joystickTouchId);
+                if (!touch) return;
+                e.preventDefault();
+                moveJoystickTouch(touch);
+            });
+
+            joystick.addEventListener('touchend', function(e) {
+                endJoystickTouch(e.changedTouches);
+            });
+
+            joystick.addEventListener('touchcancel', function(e) {
+                endJoystickTouch(e.changedTouches);
+            });
+
+            if (joystickPad) {
+                joystickPad.classList.add('active');
+
+                joystickPad.addEventListener('touchstart', function(e) {
+                    const touch = e.changedTouches[0];
+                    if (!touch) return;
+                    const rect = getGameRect();
+                    if (rect && touch.clientX > rect.left + rect.width * 0.5) {
+                        return;
+                    }
+                    if (startJoystickTouch(touch, { recenter: true })) {
+                        e.preventDefault();
+                    }
+                });
+
+                joystickPad.addEventListener('touchmove', function(e) {
+                    if (!joystickActive) return;
+                    const touch = Array.from(e.touches).find((t) => t.identifier === joystickTouchId);
+                    if (!touch) return;
+                    e.preventDefault();
+                    moveJoystickTouch(touch);
+                });
+
+                const endPadTouch = (touches) => {
+                    if (!joystickActive || joystickTouchId === null) return;
+                    const hasTouch = Array.from(touches).some((t) => t.identifier === joystickTouchId);
+                    if (hasTouch) {
+                        endJoystickTouch(touches);
+                    }
+                };
+
+                joystickPad.addEventListener('touchend', function(e) {
+                    endPadTouch(e.changedTouches);
+                });
+
+                joystickPad.addEventListener('touchcancel', function(e) {
+                    endPadTouch(e.changedTouches);
+                });
+            }
+
+            // Jump button
+            jumpButton.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                simulateJumpInput(true);
+            });
+
+            jumpButton.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                simulateJumpInput(false);
+            });
+
+            if (shootButton) {
+                const releaseShoot = () => {
+                    simulatePrimaryAction(false);
+                    endCameraControl();
+                    shootTouchId = null;
+                };
+
+                shootButton.addEventListener('touchstart', function(e) {
+                    if (shootTouchId !== null) return;
+                    const touch = e.changedTouches[0];
+                    if (!touch) return;
+                    e.preventDefault();
+                    shootTouchId = touch.identifier;
+                    shootTouchStartX = touch.clientX;
+                    shootTouchStartY = touch.clientY;
+                    simulatePrimaryAction(true);
+                    beginCameraControl();
+                });
+
+                shootButton.addEventListener('touchmove', function(e) {
+                    if (shootTouchId === null) return;
+                    const touch = Array.from(e.touches).find((t) => t.identifier === shootTouchId);
+                    if (!touch) return;
+                    e.preventDefault();
+                    const deltaX = touch.clientX - shootTouchStartX;
+                    const deltaY = touch.clientY - shootTouchStartY;
+                    simulateCameraRotation(deltaX * 0.03, deltaY * 0.03);
+                    shootTouchStartX = touch.clientX;
+                    shootTouchStartY = touch.clientY;
+                });
+
+                shootButton.addEventListener('touchend', function(e) {
+                    if (shootTouchId === null) return;
+                    const ended = Array.from(e.changedTouches).some((t) => t.identifier === shootTouchId);
+                    if (!ended) return;
+                    e.preventDefault();
+                    releaseShoot();
+                });
+
+                shootButton.addEventListener('touchcancel', function(e) {
+                    if (shootTouchId === null) return;
+                    const cancelled = Array.from(e.changedTouches).some((t) => t.identifier === shootTouchId);
+                    if (!cancelled) return;
+                    e.preventDefault();
+                    releaseShoot();
+                });
+            }
+
+            // Touch camera controls (on canvas)
+            const canvas = document.getElementById('game-canvas');
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let isTouchingCanvas = false;
+            let isTouchingCameraPad = false;
+
+            canvas.addEventListener('touchstart', function(e) {
+                if (pointerLocked && document.exitPointerLock) {
+                    document.exitPointerLock();
+                }
+
+                if (canvasTouchId === null && e.changedTouches.length > 0) {
+                    const touch = e.changedTouches[0];
+
+                    if (cameraPad && cameraPad.classList.contains('active')) {
+                        const rect = canvas.getBoundingClientRect();
+                        const rightEdge = rect.left + rect.width * 0.5;
+                        if (touch.clientX < rightEdge) {
+                            return;
+                        }
+                    }
+
+                    canvasTouchId = touch.identifier;
+                    isTouchingCanvas = true;
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                    beginCameraControl();
+                }
+            });
+
+            canvas.addEventListener('touchmove', function(e) {
+                if (!isTouchingCanvas || canvasTouchId === null) return;
+                e.preventDefault();
+
+                const touch = Array.from(e.touches).find(
+                    (t) => t.identifier === canvasTouchId
+                );
+                if (!touch) return;
+
+                const deltaX = touch.clientX - touchStartX;
+                const deltaY = touch.clientY - touchStartY;
+
+                simulateCameraRotation(deltaX * 0.03, deltaY * 0.03);
+
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+            });
+
+            canvas.addEventListener('touchend', function(e) {
+                if (canvasTouchId === null) return;
+                const ended = Array.from(e.changedTouches).some(
+                    (t) => t.identifier === canvasTouchId
+                );
+                if (!ended) return;
+
+                isTouchingCanvas = false;
+                canvasTouchId = null;
+                simulateCameraRotation(0, 0);
+                endCameraControl();
+            });
+
+            canvas.addEventListener('touchcancel', function(e) {
+                if (canvasTouchId === null) return;
+                const cancelled = Array.from(e.changedTouches).some(
+                    (t) => t.identifier === canvasTouchId
+                );
+                if (!cancelled) return;
+
+                isTouchingCanvas = false;
+                canvasTouchId = null;
+                simulateCameraRotation(0, 0);
+                endCameraControl();
+            });
+
+            if (cameraPad) {
+                cameraPad.addEventListener('touchstart', function(e) {
+                    if (cameraTouchId !== null) return;
+                    const touch = Array.from(e.changedTouches)[0];
+                    if (!touch) return;
+                    cameraTouchId = touch.identifier;
+                    isTouchingCameraPad = true;
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                    beginCameraControl();
+                    e.preventDefault();
+                });
+
+                cameraPad.addEventListener('touchmove', function(e) {
+                    if (!isTouchingCameraPad || cameraTouchId === null) return;
+                    e.preventDefault();
+
+                    const touch = Array.from(e.touches).find(
+                        (t) => t.identifier === cameraTouchId
+                    );
+                    if (!touch) return;
+
+                    const deltaX = touch.clientX - touchStartX;
+                    const deltaY = touch.clientY - touchStartY;
+
+                    simulateCameraRotation(deltaX * 0.03, deltaY * 0.03);
+
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                });
+
+                const endCameraTouch = () => {
+                    if (!isTouchingCameraPad) return;
+                    isTouchingCameraPad = false;
+                    cameraTouchId = null;
+                    simulateCameraRotation(0, 0);
+                    endCameraControl();
+                };
+
+                cameraPad.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    endCameraTouch();
+                });
+
+                cameraPad.addEventListener('touchcancel', function(e) {
+                    e.preventDefault();
+                    endCameraTouch();
+                });
+            }
+        }
+
+        // Inject input using VibeGame's official API
+        function simulateMovementInput(x, y) {
+            if (window.GAME && window.GAME.injectMovementInput) {
+                // x = left/right, y = forward/backward
+                window.GAME.injectMovementInput(x, y);
+            }
+        }
+
+        function clearMovementInput() {
+            if (window.GAME && window.GAME.injectMovementInput) {
+                window.GAME.injectMovementInput(0, 0);
+            }
+        }
+
+        function simulateJumpInput(pressed) {
+            if (window.GAME && window.GAME.injectJumpInput) {
+                window.GAME.injectJumpInput(pressed);
+            }
+        }
+
+        function simulatePrimaryAction(pressed) {
+            if (window.GAME && window.GAME.injectPrimaryAction) {
+                window.GAME.injectPrimaryAction(pressed);
+            }
+        }
+
+        function simulateSecondaryAction(pressed) {
+            if (window.GAME && window.GAME.injectSecondaryAction) {
+                window.GAME.injectSecondaryAction(pressed);
+            }
+        }
+
+        function beginCameraControl() {
+            if (activeCameraControllers === 0) {
+                simulateSecondaryAction(true);
+            }
+            activeCameraControllers++;
+        }
+
+        function endCameraControl() {
+            if (activeCameraControllers > 0) {
+                activeCameraControllers--;
+                if (activeCameraControllers === 0) {
+                    simulateSecondaryAction(false);
+                }
+            }
+        }
+
+        function simulateCameraRotation(deltaX, deltaY) {
+            if (window.GAME && window.GAME.injectLookInput) {
+                window.GAME.injectLookInput(deltaX * 100, deltaY * 100);
+            }
+        }
+
+        function initPointerLock() {
+            if (pointerLockInitialized) return;
+
+            const canvas = document.getElementById('game-canvas');
+            if (!canvas || !canvas.requestPointerLock) return;
+
+            pointerLockCanvas = canvas;
+            pointerLockInitialized = true;
+
+            canvas.addEventListener('click', () => {
+                if (!pointerLocked) {
+                    try {
+                        canvas.requestPointerLock();
+                    } catch (err) {
+                        console.warn('Pointer lock request failed:', err);
+                    }
+                }
+            });
+
+            const handlePointerLockChange = () => {
+                pointerLocked = document.pointerLockElement === canvas;
+                if (!pointerLocked) {
+                    clearMovementInput();
+                    simulatePrimaryAction(false);
+                    endCameraControl();
+                } else {
+                    beginCameraControl();
+                }
+            };
+
+            document.addEventListener('pointerlockchange', handlePointerLockChange);
+            document.addEventListener('mozpointerlockchange', handlePointerLockChange);
+
+            document.addEventListener('mousemove', (event) => {
+                if (!pointerLocked) return;
+                simulateCameraRotation(event.movementX * 0.008, event.movementY * 0.008);
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (pointerLocked && (event.key === 'Escape' || event.key === 'Enter')) {
+                    if (document.exitPointerLock) {
+                        document.exitPointerLock();
+                    }
+                    simulateSecondaryAction(false);
+                }
+            });
+        }
+
+        function updateMobileShootButtonVisibility() {
+            const shootButton = document.getElementById('shootButton');
+            if (!shootButton) return;
+
+            const code = window.getEditorCode
+                ? window.getEditorCode()
+                : document.getElementById('codeEditor').value;
+
+            const hasWeapon = /<\s*weapon\b/i.test(code);
+            shootButton.style.display = hasWeapon ? 'flex' : 'none';
+        }
+
+        // Game mode templates
+        const GAME_TEMPLATES = {
+            'zombie-shooter': `<world canvas="#game-canvas" sky="#2b2b2b">
+  <!-- Ground -->
+  <static-part pos="0 -0.5 0" shape="box" size="40 1 40" color="#3a3a3a"></static-part>
+
+  <!-- Player with weapon -->
+  <player pos="0 1 0" color="#4169E1" show-health-bar="true">
+    <weapon damage="25" fire-rate="5"></weapon>
+  </player>
+
+  <!-- Zombies -->
+  <zombie pos="10 0 10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="-10 0 10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="10 0 -10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+  <zombie pos="-10 0 -10" speed="2" damage="10" color="#2a5c2a" show-health-bar="true"></zombie>
+</world>`,
+            'scratch': `<world canvas="#game-canvas" sky="#87ceeb">
+  <!-- Ground -->
+  <static-part pos="0 -0.5 0" shape="box" size="20 1 20" color="#90ee90"></static-part>
+
+  <!-- Ball -->
+  <dynamic-part pos="-2 4 -3" shape="sphere" size="1" color="#ff4500"></dynamic-part>
+
+  <!-- Player -->
+  <player pos="0 1 0" color="#4169E1"></player>
+</world>`
+        };
+
+        // Current active template
+        let currentTemplate = localStorage.getItem('vibegame-current-template') || 'zombie-shooter';
+        exampleQueue = getExamplePromptsForTemplate(currentTemplate);
+
+        // Save current code to template-specific storage
+        function saveCurrentTemplateCode() {
+            // Get code from CodeMirror using the proper API
+            const code = window.getEditorCode ? window.getEditorCode() : document.getElementById('codeEditor').value;
+            const templateKey = `vibegame-code-${currentTemplate}`;
+            localStorage.setItem(templateKey, code);
+            localStorage.setItem('vibegame-code', code); // Also save to legacy key for compatibility
+        }
+
+        // Load code for specific template
+        function loadTemplateCode(mode) {
+            const templateKey = `vibegame-code-${mode}`;
+            const savedCode = localStorage.getItem(templateKey);
+            return savedCode || GAME_TEMPLATES[mode];
+        }
+
+        // Handle game mode selection
+        function selectGameMode(mode) {
+            hideGameOverOverlay();
+            gameOverActive = false;
+
+            // Save current template's code before switching
+            if (currentTemplate) {
+                saveCurrentTemplateCode();
+            }
+
+            // Load the new template's code
+            currentTemplate = mode;
+            const code = loadTemplateCode(mode);
+            exampleQueue = getExamplePromptsForTemplate(mode);
+            renderExamples();
+            showExamples();
+
+            // Update both textarea and CodeMirror editor using the proper API
+            document.getElementById('codeEditor').value = code;
+            if (window.setEditorCode) {
+                window.setEditorCode(code);
+            }
+
+            // Save the template selection
+            localStorage.setItem('vibegame-current-template', mode);
+            localStorage.setItem('vibegame-game-mode-selected', mode);
+
+            // Close modal
+            document.getElementById('gameModeModal').style.display = 'none';
+
+            // Clear any pending debounced updates to prevent double loading
+            if (window.codeUpdateTimeout) {
+                clearTimeout(window.codeUpdateTimeout);
+            }
+
+            if (pendingTemplateSelection) {
+                pendingTemplateSelection = false;
+                initGame();
+            } else {
+                updateGame();
+            }
+
+            const templateLabels = {
+                'zombie-shooter': 'Zombie Shooter',
+                scratch: 'Build from Scratch'
+            };
+            const templateLabel = templateLabels[mode] || mode;
+            logToConsole(`🎮 ${templateLabel} template loaded!`, 'success');
+        }
+
+        function openTrailer() {
+            logToConsole('🎬 Opening VibeGame trailer in a new tab', 'info');
+            const trailerWindow = window.open('https://youtu.be/8yfTjdsxA14', '_blank', 'noopener,noreferrer');
+            if (trailerWindow) {
+                trailerWindow.focus();
+            }
+        }
+
+        // Show game mode modal and highlight current template
+        function showGameModeModal() {
+            // Save current template before showing modal
+            saveCurrentTemplateCode();
+
+            // Update modal to show current template
+            const cards = document.querySelectorAll('.game-mode-card');
+            cards.forEach(card => {
+                card.classList.remove('active');
+                // Remove existing badge
+                const existingBadge = card.querySelector('.game-mode-badge');
+                if (existingBadge) {
+                    existingBadge.remove();
+                }
+            });
+
+            // Add active class and badge to current template card
+            const activeCard = document.querySelector(`.game-mode-card[data-template="${currentTemplate}"]`);
+            if (activeCard) {
+                activeCard.classList.add('active');
+                activeCard.insertAdjacentHTML('afterbegin', '<div class="game-mode-badge">CURRENT</div>');
+            }
+
+            document.getElementById('gameModeModal').style.display = 'block';
+        }
+
+        // Clear template cache - reset current template to default
+        function clearTemplateCache() {
+            const templateNames = Object.keys(GAME_TEMPLATES);
+
+            // Remove cached versions for all templates
+            localStorage.removeItem('vibegame-code');
+            templateNames.forEach((name) => {
+                localStorage.removeItem(`vibegame-code-${name}`);
+            });
+
+            // Remove cached version and selections
+            localStorage.removeItem('vibegame-current-template');
+            localStorage.removeItem('vibegame-game-mode-selected');
+
+            // Stop current game if runtime exists
+            if (window.GAME && window.GAME._currentRuntime) {
+                try {
+                    window.GAME._currentRuntime.destroy();
+                } catch (err) {
+                    console.warn('Failed to destroy current runtime', err);
+                }
+                window.GAME._currentRuntime = null;
+            }
+
+            // Reset editor to default template and pause game until user selects again
+            currentTemplate = 'zombie-shooter';
+            const code = GAME_TEMPLATES[currentTemplate];
+            document.getElementById('codeEditor').value = code;
+            if (window.setEditorCode) {
+                window.setEditorCode(code);
+            }
+
+            exampleQueue = getExamplePromptsForTemplate(currentTemplate);
+            renderExamples();
+
+            if (window.codeUpdateTimeout) {
+                clearTimeout(window.codeUpdateTimeout);
+            }
+
+            pendingTemplateSelection = true;
+            showGameModeModal();
+
+            logToConsole('🧹 Cleared cached templates. Choose a template to start fresh.', 'success');
+        }
+
+        function restartZombieTemplate() {
+            hideGameOverOverlay();
+            gameOverActive = false;
+            if (window.codeUpdateTimeout) {
+                clearTimeout(window.codeUpdateTimeout);
+            }
+            updateGame();
+            logToConsole('🔄 Restarted current template.', 'info');
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', function() {
+            logToConsole('Initializing VibeGame Creator...', 'info');
+
+            initResizableLayout();
+            initPreviewToggle();
+            renderExamples();
+
+            // Check if this is the first visit
+            const gameModeSelected = localStorage.getItem('vibegame-game-mode-selected');
+
+            if (!gameModeSelected) {
+                pendingTemplateSelection = true;
+                document.getElementById('gameModeModal').style.display = 'block';
+            } else {
+                const code = loadTemplateCode(currentTemplate);
+                document.getElementById('codeEditor').value = code;
+            }
+
+            // Initialize CodeMirror
+            if (window.initCodeMirror) {
+                setTimeout(() => {
+                    window.initCodeMirror();
+                    logToConsole('✨ CodeMirror editor loaded with syntax highlighting', 'success');
+                }, 100);
+            }
+
+            loadSettings(); // Load saved settings
+
+            // Template button handler
+            document.getElementById('templateBtn').addEventListener('click', function() {
+                showGameModeModal();
+            });
+
+            // Close game mode modal when clicking on background
+            document.getElementById('gameModeModal').addEventListener('click', function(e) {
+                if (e.target.id === 'gameModeModal') {
+                    document.getElementById('gameModeModal').style.display = 'none';
+                }
+            });
+
+            // Settings modal handlers - set up after DOM is loaded
+            document.getElementById('settingsBtn').addEventListener('click', function() {
+                document.getElementById('settingsModal').style.display = 'block';
+                updateSettingsUI();
+            });
+
+            document.getElementById('cancelSettings').addEventListener('click', function() {
+                document.getElementById('settingsModal').style.display = 'none';
+            });
+
+            const providerSelectEl = document.getElementById('providerSelect');
+            const apiKeyInputEl = document.getElementById('apiKeyInput');
+            const modelSelectEl = document.getElementById('modelSelect');
+
+            apiKeyInputEl.addEventListener('input', () => {
+                if (apiKeyInputEl.dataset.hasStoredKey === 'true') {
+                    apiKeyInputEl.dataset.hasStoredKey = 'false';
+                }
+            });
+
+            document.getElementById('saveSettings').addEventListener('click', function() {
+                currentSettings.provider = providerSelectEl.value;
+                const provider = currentSettings.provider;
+                const requiresApiKey = provider === 'groq' || provider === 'anthropic' || provider === 'huggingface';
+
+                if (requiresApiKey) {
+                    const enteredKey = apiKeyInputEl.value.trim();
+                    currentSettings.apiKeys = currentSettings.apiKeys || {};
+                    if (enteredKey.length > 0) {
+                        currentSettings.apiKeys[provider] = enteredKey;
+                    } else if (apiKeyInputEl.dataset.hasStoredKey === 'true') {
+                        // keep existing key
+                    } else {
+                        delete currentSettings.apiKeys[provider];
+                    }
+                    currentSettings.apiKey = currentSettings.apiKeys[provider] || '';
+                } else {
+                    currentSettings.apiKey = '';
+                }
+
+                currentSettings.model = modelSelectEl.value;
+
+                saveSettings();
+                updateSettingsUI();
+                updateDefaultAIName(); // Update the welcome message AI name
+                document.getElementById('settingsModal').style.display = 'none';
+
+                logToConsole(`Settings saved: ${currentSettings.provider} with ${currentSettings.model}`, 'info');
+            });
+
+            providerSelectEl.addEventListener('change', function() {
+                const tempSettings = {
+                    ...currentSettings,
+                    provider: this.value,
+                    apiKey: currentSettings.apiKeys?.[this.value] || ''
+                };
+                currentSettings = tempSettings;
+                updateSettingsUI();
+            });
+
+            // Initialize mobile support
+            initMobileSupport();
+
+            // Close modal when clicking outside
+            document.getElementById('settingsModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.style.display = 'none';
+                }
+            });
+
+            if (!pendingTemplateSelection) {
+                setTimeout(initGame, 100);
+            }
+        });
+    </script>
+
+    <!-- Game Mode Selection Modal -->
+    <div class="game-mode-modal" id="gameModeModal">
+        <div class="game-mode-content">
+            <div class="game-mode-header">
+                <h2>Choose Your Starting Template</h2>
+                <p>Select a template to begin your game development journey</p>
+                <button class="modal-close-btn" onclick="document.getElementById('gameModeModal').style.display = 'none'">✕</button>
+            </div>
+
+            <div class="game-mode-grid">
+                <div class="game-mode-card" data-template="zombie-shooter" onclick="selectGameMode('zombie-shooter')">
+                    <div class="game-mode-icon">🧟</div>
+                    <div class="game-mode-title">Zombie Shooter</div>
+                    <div class="game-mode-description">
+                        Start with a complete zombie shooter game. Includes player, weapon, enemies, and a ground to explore.
+                    </div>
+                </div>
+
+                <div class="game-mode-card" data-template="scratch" onclick="selectGameMode('scratch')">
+                    <div class="game-mode-icon">✨</div>
+                    <div class="game-mode-title">Build from Scratch</div>
+                    <div class="game-mode-description">
+                        Start with a minimal template. Just a player and ground - perfect for building your own unique game.
+                    </div>
+                </div>
+
+                <div class="game-mode-card trailer-card" onclick="openTrailer()">
+                    <div class="game-mode-video">
+                        <img src="https://img.youtube.com/vi/8yfTjdsxA14/hqdefault.jpg" alt="VibeGame trailer thumbnail">
+                        <div class="game-mode-video-overlay">
+                            <div class="game-mode-video-icon">▶</div>
+                        </div>
+                    </div>
+                    <div class="game-mode-title">Watch Trailer</div>
+                    <div class="game-mode-description">
+                        Preview the vibe and discover what you can build with VibeGame in under a minute.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content">
+            <div class="settings-header">AI Provider Settings</div>
+
+            <div class="setting-group">
+                <label class="setting-label">AI Provider</label>
+                <select class="setting-select" id="providerSelect">
+                    <option value="groq-public">Groq (Public) - Free with limits</option>
+                    <option value="huggingface-public">Hugging Face (Public) - Free with limits</option>
+                    <option value="anthropic">Anthropic Claude (Your Key)</option>
+                    <option value="groq">Groq (Your Key)</option>
+                    <option value="huggingface">Hugging Face (Your Token)</option>
+                </select>
+                <div class="setting-description">Choose your AI provider. Public Groq has rate limits but requires no setup.</div>
+                <div id="providerStatus" class="provider-status"></div>
+            </div>
+
+            <div class="setting-group" id="apiKeyGroup" style="display: none;">
+                <label class="setting-label">API Key</label>
+                <input type="password" class="setting-input" id="apiKeyInput" placeholder="Enter your API key">
+                <div class="setting-description">Your API key is stored locally and never sent to our servers.</div>
+            </div>
+
+            <div class="setting-group" id="modelGroup">
+                <label class="setting-label">Model</label>
+                <select class="setting-select" id="modelSelect">
+                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+                </select>
+                <div class="setting-description">Different models have varying capabilities and speeds.</div>
+            </div>
+
+            <div class="setting-group">
+                <div class="setting-description">
+                    <strong>Usage Tips:</strong>
+                    <ul style="margin: 8px 0; padding-left: 20px; color: #aaa;">
+                        <li>Public Groq: Free but limited requests per hour</li>
+                        <li>Your API Key: Unlimited usage with your own credits</li>
+                        <li>Local storage: Settings saved in your browser</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="settings-buttons">
+                <button class="btn btn-secondary" id="cancelSettings">Cancel</button>
+                <button class="btn btn-primary" id="saveSettings">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
