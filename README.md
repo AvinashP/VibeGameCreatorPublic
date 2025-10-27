@@ -1,14 +1,16 @@
 # VibeGameCreator
 
-A 3D game engine designed for vibe coding with an AI-powered creator interface. It features declarative HTML-like syntax, ECS architecture, and game-ready features including physics, rendering, and player controls out of the box.
+A 3D game engine designed for vibe coding with an AI-powered creator interface. Based on the original [VibeGame](https://github.com/dylanebert/VibeGame) by Dylan Ebert, featuring declarative HTML-like syntax, ECS architecture, and game-ready features including physics, rendering, and player controls out of the box.
 
 ## Public Access
 
-Try the hosted version at: [VibeGameCreator](https://vibegamecreator-production.up.railway.app/)
+Try the hosted version at (if its still live): [VibeGameCreatorDemo](https://vibegamecreator-production.up.railway.app/)
 
 - **Free Public Access**: Limited requests via Groq & Hugging Face APIs
 - **Bring Your Own Key**: Unlimited access with your API key
 - **No Registration**: Start creating immediately
+ 
+[![Video Title](https://img.youtube.com/vi/8yfTjdsxA14/0.jpg)](https://www.youtube.com/watch?v=8yfTjdsxA14)
  
 ## Learning
 
